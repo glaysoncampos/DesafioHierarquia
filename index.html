@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio: Cliente, Paciente e Maslow</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --primary-color: #0d6efd;
+            --success-color: #198754;
+            --error-color: #dc3545;
+            --text-color: #212529;
+            --card-bg: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            padding: 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.3rem;
+            color: var(--primary-color);
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            color: #6c757d;
+            margin-bottom: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #e9ecef;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+
+        .quiz-area {
+            display: none;
+        }
+
+        .quiz-area.active {
+            display: block;
+        }
+
+        .question {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            line-height: 1.4;
+            text-align: left;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: #f8f9fa;
+            border: 2px solid #ced4da;
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 0.95rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-color);
+            font-weight: 500;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+
+        .option-btn.correct {
+            background-color: #d1e7dd;
+            border-color: var(--success-color);
+            color: #0f5132;
+        }
+
+        .option-btn.wrong {
+            background-color: #f8d7da;
+            border-color: var(--error-color);
+            color: #842029;
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .start-screen, .result-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .btn-action {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(13, 110, 253, 0.3);
+            transition: background-color 0.2s;
+        }
+
+        .btn-action:hover {
+            background-color: #0b5ed7;
+        }
+
+        .score-text {
+            font-size: 1.2rem;
+            margin: 20px 0;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="start-screen" class="start-screen">
+            <header>
+                <h1>Conceitos e Necessidades na Recepção</h1>
+                <p>Desafio de Aprendizagem</p>
+            </header>
+            <p style="font-size: 0.95rem; margin-bottom: 20px; line-height: 1.4;">
+                Teste seus conhecimentos sobre a definição de Cliente e Paciente e a Hierarquia de Maslow.
+            </p>
+            <button class="btn-action" onclick="startGame()">Iniciar Desafio</button>
+        </div>
+
+        <div id="quiz-area" class="quiz-area">
+            <div class="progress-bar">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <div id="question-number" style="font-size: 0.8rem; color: #6c757d; margin-bottom: 10px; font-weight: bold; text-align: left;"></div>
+            <div id="question-text" class="question"></div>
+            <div id="options-container" class="options"></div>
+        </div>
+
+        <div id="result-screen" class="result-screen" style="display: none;">
+            <h2>Desafio Concluído!</h2>
+            <div id="score-output" class="score-text"></div>
+            <p id="feedback-message" style="margin-bottom: 20px; line-height: 1.4; color: #495057; font-size: 0.95rem;"></p>
+            <button class="btn-action" onclick="restartGame()">Jogar Novamente</button>
+        </div>
+    </div>
+
+    <script>
+        // Questões estritamente focadas nos slides fornecidos
+        const questions = [
+            {
+                q: "Como é definida a palavra usada para designar qualquer comprador de um bem ou serviço, incluindo quem confia sua saúde a um profissional?",
+                options: [
+                    "Cliente",
+                    "Paciente",
+                    "Acompanhante"
+                ],
+                correct: 0
+            },
+            {
+                q: "Qual termo é caracterizado especificamente como aquele que necessita de cuidados médicos e clínicos por estar doente ou suspeitar de doença?",
+                options: [
+                    "Cliente",
+                    "Paciente",
+                    "Faturista"
+                ],
+                correct: 1
+            },
+            {
+                q: "Na Hierarquia de Maslow, necessidades que constituem a base de todos os desejos e são essenciais para a sobrevivência (como fome, sede e sono) são chamadas de:",
+                options: [
+                    "Necessidades de Status",
+                    "Necessidades Fisiológicas",
+                    "Necessidades de Afeto"
+                ],
+                correct: 1
+            },
+            {
+                q: "Segundo os conceitos abordados sobre Maslow, pessoas com menor poder aquisitivo não iniciarão atividades de saúde voltadas à autorrealização (como perda de peso ou exercícios físicos) até que:",
+                options: [
+                    "Tenham um plano de saúde premium",
+                    "Suas necessidades básicas de alimento e abrigo estejam satisfeitas",
+                    "Recebam autorização médica"
+                ],
+                correct: 1
+            },
+            {
+                q: "De acordo com os níveis de Maslow, a segurança física e a preocupação em ter onde morar e com o que se agasalhar pertencem ao nível de:",
+                options: [
+                    "Necessidades de Segurança",
+                    "Necessidades de Status e Estima",
+                    "Necessidades de Autorrealização"
+                ],
+                correct: 0
+            },
+            {
+                q: "Dentro das necessidades da Pirâmide de Maslow apresentadas, qual é tipicamente a necessidade do acompanhante de um paciente no hospital?",
+                options: [
+                    "Necessidades Fisiológicas",
+                    "Necessidades de Status (como ter o melhor quarto)",
+                    "Necessidades de Afeto"
+                ],
+                correct: 1
+            },
+            {
+                q: "A necessidade de sentimentos afetivos, emocionais, de amor e de pertença às pessoas com quem nos relacionamos intimamente refere-se a:",
+                options: [
+                    "Necessidades de Afeto / Sociais",
+                    "Necessidades de Status",
+                    "Necessidades Fisiológicas"
+                ],
+                correct: 0
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('quiz-area').classList.add('active');
+            score = 0;
+            currentQuestionIndex = 0;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const totalQuestions = questions.length;
+            const currentQuestion = questions[currentQuestionIndex];
+            
+            const progressPercent = (currentQuestionIndex / totalQuestions) * 100;
+            document.getElementById('progress-fill').style.width = progressPercent + '%';
+            
+            document.getElementById('question-number').innerText = `PERGUNTA ${currentQuestionIndex + 1} DE ${totalQuestions}`;
+            document.getElementById('question-text').innerText = currentQuestion.q;
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            currentQuestion.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.classList.add('option-btn');
+                btn.innerText = opt;
+                btn.onclick = () => selectOption(index);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectOption(selectedIndex) {
+            const currentQuestion = questions[currentQuestionIndex];
+            const optionsContainer = document.getElementById('options-container');
+            const buttons = optionsContainer.getElementsByClassName('option-btn');
+
+            for (let i = 0; i < buttons.length; i++) {
+                buttons[i].disabled = true;
+                if (i === currentQuestion.correct) {
+                    buttons[i].classList.add('correct');
+                } else if (i === selectedIndex) {
+                    buttons[i].classList.add('wrong');
+                }
+            }
+
+            if (selectedIndex === currentQuestion.correct) {
+                score++;
+            }
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < questions.length) {
+                    showQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1200);
+        }
+
+        function showResults() {
+            document.getElementById('quiz-area').classList.remove('active');
+            document.getElementById('result-screen').style.display = 'flex';
+            document.getElementById('progress-fill').style.width = '100%';
+
+            const total = questions.length;
+            document.getElementById('score-output').innerText = `Você acertou ${score} de ${total}!`;
+
+            let msg = "";
+            if (score === total) {
+                msg = "Perfeito! Você dominou a diferença entre cliente e paciente e a aplicação prática de Maslow no atendimento em saúde.";
+            } else if (score >= total * 0.7) {
+                msg = "Muito bom! Você compreende perfeitamente os principais conceitos de atendimento e a pirâmide de necessidades.";
+            } else {
+                msg = "Valeu a tentativa! Que tal revisar as definições básicas e os níveis da Hierarquia de Maslow?";
+            }
+            document.getElementById('feedback-message').innerText = msg;
+        }
+
+        function restartGame() {
+            document.getElementById('result-screen').style.display = 'none';
+            startGame();
+        }
+    </script>
+</body>
+</html>
